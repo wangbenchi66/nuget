@@ -62,6 +62,12 @@ namespace WBC66.Serilog.Core
         /// 默认输出模板
         /// </summary>
         private const string DefaultOutputTemplate = "{Timestamp:yyyy-MM-dd HH:mm:ss} |{Level:u}| [{SourceContext:l}] {Message:lj}{NewLine}{Exception}";
+        //        private const string DefaultOutputTemplate =
+        //"┌ {Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u3}]\n" +
+        //"├ {Message:lj}\n" +
+        //"├ Source: {SourceContext}\n" +
+        //"├ Props: {Properties:j}\n" +
+        //"└ {Exception}\n";
 
         /// <summary>
         ///  添加Serilog
@@ -89,7 +95,8 @@ namespace WBC66.Serilog.Core
             var globalMinimumLevel = consoleMinimumLevel ?? LogEventLevel.Information;
 
             Log.Logger = new LoggerConfiguration()
-                .Enrich.FromLogContext() // 加入上下文信息，如请求Id
+                //.Enrich.FromLogContext() // 加入上下文信息，如请求Id
+                                         //.AddEnrich() // 添加丰富器
                 .MinimumLevel.Is(globalMinimumLevel) // 全局最小级别，避免 Debug/Verbose 在进入 sink 前被过滤
                 .ConfigureConsole(template, consoleMinimumLevel)
                 .ConfigureFile(filePath, template)
@@ -154,6 +161,19 @@ namespace WBC66.Serilog.Core
             if (sources.Length == 0)
                 return;
             DefaultIgnoredSources = DefaultIgnoredSources.Concat(sources).ToArray();
+        }
+
+        //Enrich
+        private static LoggerConfiguration AddEnrich(this LoggerConfiguration logger)
+        {
+            var regex = new System.Text.RegularExpressions.Regex("[^a-zA-Z0-9]");
+            var projectName = AppDomain.CurrentDomain.FriendlyName;
+            var appName = regex.Replace(projectName, "").ToLower();
+            return logger.Enrich.FromLogContext()
+                         .Enrich.WithProperty("AppName", appName) // 固定属性
+                         .Enrich.WithProperty("MachineName", Environment.MachineName) // 机器名
+                         .Enrich.WithProperty("ThreadId", Environment.CurrentManagedThreadId) // 线程ID
+                         .Enrich.WithProperty("EnvironmentName", Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production"); // 环境（Development/Production）
         }
 
 
