@@ -8,7 +8,7 @@
 
 using Serilog;
 
-namespace WBC66.Serilog.Core
+namespace Easy.Serilog.Core
 {
     /// <summary>
     /// Serilog 配置选项。

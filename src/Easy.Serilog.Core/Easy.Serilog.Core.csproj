@@ -11,11 +11,18 @@
     <RepositoryUrl>https://gitee.com/wangbenchi66/nuget</RepositoryUrl>
     <PackageReleaseNotes>基于serilog进行封装使用</PackageReleaseNotes>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
-    <Version>2026.03.18</Version>
+    <Version>2026.6.1</Version>
     <PackageProjectUrl>https://gitee.com/wangbenchi66/nuget</PackageProjectUrl>
 	<PackageId>$(AssemblyName)</PackageId>
+	  <PackageReadmeFile>README.md</PackageReadmeFile>
 	<PackageOutputPath>../../$(OutputPath)</PackageOutputPath>
   </PropertyGroup>
+	<ItemGroup>
+		<None Include="README.md">
+			<Pack>True</Pack>
+			<PackagePath></PackagePath>
+		</None>
+	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="Serilog.AspNetCore" Version="8.0.1" />
 		<PackageReference Include="Serilog.Sinks.Async" Version="2.1.0" />

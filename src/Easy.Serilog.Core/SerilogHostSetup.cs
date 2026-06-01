@@ -4,6 +4,7 @@
  * 创建时间：2023/04/12 14:35:23
  *----------------------------------------------------------------*/
 
+using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -11,7 +12,7 @@ using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 
-namespace WBC66.Serilog.Core
+namespace Easy.Serilog.Core
 {
     /// <summary>
     /// Serilog封装
@@ -22,12 +23,31 @@ namespace WBC66.Serilog.Core
         /// 获取/home/logger/小写不带特殊字符的项目名称路径
         /// </summary>
         /// <returns></returns>
-        public static string GetHomeLoggerProjectNamePath()
+        public static string DefaultFilePath => Path.Combine("/", "home", "logger", GetProjectNameToLower());
+
+
+        /// <summary>
+        /// 获取项目名称转换为小写并且移除符号
+        /// </summary>
+        /// <returns></returns>
+        public static string GetProjectNameToLower()
         {
+            var projectName = GetProjectName();
+            //移除所有特殊符号 不仅是.和_，还包括其他常见的特殊符号
             var regex = new System.Text.RegularExpressions.Regex("[^a-zA-Z0-9]");
-            var projectName = AppDomain.CurrentDomain.FriendlyName;
-            return Path.Combine("/", "home", "logger", regex.Replace(projectName, "").ToLower());
+            return regex.Replace(projectName, "").ToLower();
         }
+
+        /// <summary>
+        /// 获取项目名称
+        /// </summary>
+        /// <returns></returns>
+        private static string GetProjectName()
+        {
+            var projectName = Assembly.GetEntryAssembly()?.GetName().Name;
+            return string.IsNullOrWhiteSpace(projectName) ? "UnknownProject" : projectName;
+        }
+
         #region 方式一 直接引入，支持设置日志路径，忽略日志源，输出模板
 
         /// <summary>
@@ -85,7 +105,7 @@ namespace WBC66.Serilog.Core
         {
             if (string.IsNullOrWhiteSpace(filePath))
             {
-                filePath = GetHomeLoggerProjectNamePath();
+                filePath = DefaultFilePath;
             }
             //如果filePath最后边没有路径分隔符，则添加
             if (!filePath.EndsWith(Path.DirectorySeparatorChar))
@@ -96,7 +116,7 @@ namespace WBC66.Serilog.Core
 
             Log.Logger = new LoggerConfiguration()
                 //.Enrich.FromLogContext() // 加入上下文信息，如请求Id
-                                         //.AddEnrich() // 添加丰富器
+                //.AddEnrich() // 添加丰富器
                 .MinimumLevel.Is(globalMinimumLevel) // 全局最小级别，避免 Debug/Verbose 在进入 sink 前被过滤
                 .ConfigureConsole(template, consoleMinimumLevel)
                 .ConfigureFile(filePath, template)
@@ -160,6 +180,7 @@ namespace WBC66.Serilog.Core
             sources = sources.Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
             if (sources.Length == 0)
                 return;
+
             DefaultIgnoredSources = DefaultIgnoredSources.Concat(sources).ToArray();
         }
 
@@ -305,6 +326,7 @@ namespace WBC66.Serilog.Core
 
             return logger;
         }
+
         /*
                 /// <summary>
                 /// Elasticsearch 日志配置

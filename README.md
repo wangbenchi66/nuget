@@ -2,7 +2,7 @@
 ## 1. Serilog配置
 线上nuget引入 版本号随时更新
 ``` xml
-<PackageReference Include="WBC66.Serilog.Core" Version="2026.03.08" />
+<PackageReference Include="Easy.Serilog.Core" Version="2026.03.08" />
 ```
 ### 1.1 Serilog配置文件
 #### 方式一(最简单直接引入，支持设置日志路径，忽略日志源，输出模板)
