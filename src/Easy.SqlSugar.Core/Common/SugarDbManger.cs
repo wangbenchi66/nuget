@@ -96,6 +96,19 @@ public static class SugarDbManger
     }
 
     /// <summary>
+    /// 根据sqlSugarClient获取对应的BaseSqlSugarRepository仓储类
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    /// <param name="sqlSugarClient"></param>
+    /// <param name="configId"></param>
+    /// <returns></returns>
+    public static BaseSqlSugarRepository<T> GetBaseRepository<T>(this ISqlSugarClient sqlSugarClient, string configId) where T : class, new()
+    {
+        var db = sqlSugarClient.AsTenant().GetConnectionScope(configId);
+        return new BaseSqlSugarRepository<T>(db);
+    }
+
+    /// <summary>
     /// 获取新的数据库实例(会是一个SqlSugarClient新的连接)
     /// </summary>
     /// <returns></returns>
@@ -246,6 +259,7 @@ public static class SugarDbManger
         var db = sqlSugarClient.GetTenantDb<T>();
         return new SimpleClient<T>(db);
     }
+
     /// <summary>
     /// 根据实体上的TenantId特性切换数据库并获取对应的BaseSqlSugarRepository仓储类
     /// </summary>

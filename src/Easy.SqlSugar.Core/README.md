@@ -82,6 +82,7 @@ var newDb = SugarDbManger.GetNewDb();
  private readonly ISqlSugarClient _userClient;
  private readonly SimpleClient<User> _userSimpleClient;
     private readonly BaseSqlSugarRepository<User> _userReps;
+    private readonly BaseSqlSugarRepository<User> _userReps2;
 
 
     public SqlSugarDiApis(ISqlSugarClient sqlSugarClient)
@@ -90,6 +91,7 @@ var newDb = SugarDbManger.GetNewDb();
         _userClient = sqlSugarClient.GetTenantDb<User>();//根据实体特性获取数据库
         _userSimpleClient = sqlSugarClient.GetConfigDbRepository<User>();//获取指定表的仓储
         _userReps = _sqlSugarClient.GetBaseRepository<User>();//获取指定表的仓储
+        _userReps2 = sqlSugarClient.GetBaseRepository<User>("journal");//使用指定数据库
     }
 ```
 ### 雪花id配置
