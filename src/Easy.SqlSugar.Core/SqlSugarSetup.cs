@@ -142,7 +142,7 @@ namespace Easy.SqlSugar.Core
         {
             services.AddHttpContextAccessor();
             SqlSugarAppService.Services = services;
-            StartSelfCheck();
+            //StartSelfCheck();
             var bseSqlSugarRepositorytypes = GetAssemblyList();
             if (lifecycleType == 1)
             {
