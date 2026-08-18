@@ -259,7 +259,7 @@ public class EasyRedisCacheService : IEasyCacheService
     public async Task<T> GetOrAddAsync<T>(string key, Func<Task<T>> func, int expiration = -1)
     {
         var resule = await _redis.GetAsync<T>(key);
-        if (resule != null)
+        if (resule == null)
         {
             resule = await func();
             await _redis.SetAsync(key, resule, expiration);
@@ -278,7 +278,7 @@ public class EasyRedisCacheService : IEasyCacheService
     public T GetOrAdd<T>(string key, Func<T> func, int expiration = -1)
     {
         var resule = _redis.Get<T>(key);
-        if (resule != null)
+        if (resule == null)
         {
             resule = func();
             _redis.Set(key, resule, expiration);

@@ -207,7 +207,11 @@ public class EasyMemoryCacheService : IEasyCacheService
         }
 
         T value = await func();
-        _memoryCache.Set(key, value, TimeSpan.FromSeconds(expiration));
+        var options = BuildOptions(expiration);
+        if (options != null)
+            _memoryCache.Set(key, value, options);
+        else
+            _memoryCache.Set(key, value);
         return value;
     }
 

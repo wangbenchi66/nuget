@@ -56,7 +56,7 @@ namespace Easy.Cache.Core
 
         private void AfterExecution(IInvocation invocation)
         {
-            if (invocation.Method.ReturnType != typeof(void) || invocation.Method.ReturnType != typeof(Task))
+            if (invocation.Method.ReturnType != typeof(void) && invocation.Method.ReturnType != typeof(Task))
             {
                 System.Console.WriteLine("缓存未命中");
                 var result = invocation.ReturnValue;
