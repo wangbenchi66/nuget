@@ -145,7 +145,7 @@ public static class UniversalExtensions
 
     #region aop数据据库操作事件处理
 
-    private static readonly HashSet<string> _createTimeFieldNames = new(StringComparer.OrdinalIgnoreCase) { "createtime", "createdtime", "addtime", "create_time", "created_at" };
+    private static readonly HashSet<string> _createTimeFieldNames = new(StringComparer.OrdinalIgnoreCase) { "createtime", "createdtime", "addtime", "create_time", "created_at", "createdate" };
 
     private static readonly HashSet<string> _updateTimeFieldNames = new(StringComparer.OrdinalIgnoreCase) { "updatetime", "updatedtime", "lasttime", "modifydate", "update_time", "updated_at" };
 
