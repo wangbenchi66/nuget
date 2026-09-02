@@ -48,6 +48,35 @@ namespace Easy.Serilog.Core
             return string.IsNullOrWhiteSpace(projectName) ? "UnknownProject" : projectName;
         }
 
+        #region 全局配置存储（供 EasyLogger 复用）
+
+        /// <summary>
+        /// 全局日志文件路径（由 AddSerilogHost 初始化时存储）
+        /// </summary>
+        internal static string? GlobalFilePath { get; private set; }
+
+        /// <summary>
+        /// 全局输出模板
+        /// </summary>
+        internal static string? GlobalOutputTemplate { get; private set; }
+
+        /// <summary>
+        /// 全局控制台最小日志级别
+        /// </summary>
+        internal static LogEventLevel? GlobalConsoleMinimumLevel { get; private set; }
+
+        /// <summary>
+        /// 全局忽略的日志源
+        /// </summary>
+        internal static string[]? GlobalIgnoredSources { get; private set; }
+
+        /// <summary>
+        /// 是否已初始化
+        /// </summary>
+        internal static bool IsInitialized { get; private set; }
+
+        #endregion 全局配置存储（供 EasyLogger 复用）
+
         #region 方式一 直接引入，支持设置日志路径，忽略日志源，输出模板
 
         /// <summary>
@@ -113,6 +142,13 @@ namespace Easy.Serilog.Core
             var sources = ignoredSources?.ToArray() ?? DefaultIgnoredSources;
             var template = string.IsNullOrWhiteSpace(outputTemplate) ? DefaultOutputTemplate : outputTemplate;
             var globalMinimumLevel = consoleMinimumLevel ?? LogEventLevel.Information;
+
+            // 存储全局配置，供 EasyLogger.Create 复用
+            GlobalFilePath = filePath;
+            GlobalOutputTemplate = template;
+            GlobalConsoleMinimumLevel = consoleMinimumLevel;
+            GlobalIgnoredSources = sources;
+            IsInitialized = true;
 
             Log.Logger = new LoggerConfiguration()
                 //.Enrich.FromLogContext() // 加入上下文信息，如请求Id

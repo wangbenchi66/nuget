@@ -50,3 +50,28 @@ builder.Host.AddSerilogHost(configuration);
 
 app.UseSerilogSetup();
 ```
+
+### 1.2 独立日志记录器（EasyLogger）
+在调用 `AddSerilogHost` 初始化后，可以通过 `EasyLogger.Create` 创建独立的日志记录器，复用全局配置（路径、模板、控制台级别、忽略源等），按级别分文件写入。
+
+#### Serilog.ILogger 方式
+``` csharp
+// 创建独立的 Serilog 日志记录器
+private readonly Serilog.ILogger _fileLogger = EasyLogger.Create("audit");
+// 生成文件: {全局路径}/audit-Information.log、audit-Error.log 等
+
+_fileLogger.Information("审计日志");
+_fileLogger.Error("审计错误日志");
+```
+
+#### ILogger\<T\> 方式
+``` csharp
+// 创建 Microsoft.Extensions.Logging.ILogger<T> 类型的独立日志记录器
+private readonly ILogger<MyService> _fileLogger = EasyLogger.Create<MyService>("business");
+// 生成文件: {全局路径}/business-Information.log、business-Error.log 等
+
+_fileLogger.LogInformation("业务日志");
+_fileLogger.LogError("业务错误日志");
+```
+
+> **注意**：必须先调用 `AddSerilogHost` 初始化日志配置，否则 `EasyLogger.Create` 会抛出 `InvalidOperationException`。
