@@ -11,7 +11,7 @@ namespace Easy.SqlSugar.Core
     public static class SqlSugarSetup
     {
 
-        /*/// <summary>
+        /// <summary>
         /// SqlSugar服务 Singleton单例
         /// </summary>
         /// <param name="services"></param>
@@ -22,14 +22,16 @@ namespace Easy.SqlSugar.Core
             if (services == null) { throw new ArgumentNullException(nameof(services)); }
             if (configs == null)
                 throw new ArgumentNullException("请检查是否配置数据库连接字符串");
+            //配置文件加工
+            configs = ConfigProcessing(configs);
             services.AddSingleton<ISqlSugarClient>(s =>
             {
                 return configs;
             });
             AddService(services, 1);
-        }*/
+        }
 
-        /*/// <summary>
+        /// <summary>
         /// SqlSugar服务 Singleton单例
         /// </summary>
         /// <param name="services"></param>
@@ -40,12 +42,14 @@ namespace Easy.SqlSugar.Core
             if (services == null) { throw new ArgumentNullException(nameof(services)); }
             if (configs == null)
                 throw new ArgumentNullException("请检查是否配置数据库连接字符串");
+            //配置文件加工
+            configs = ConfigProcessing(configs);
             services.AddSingleton<ISqlSugarClient>(s =>
             {
                 return configs;
             });
             AddService(services, 1);
-        }*/
+        }
 
         /// <summary>
         /// SqlSugar服务 Scoped作用域(首选)
