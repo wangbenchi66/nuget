@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <Title>WBC66.Serilog.Core</Title>
+    <Title>Easy.Serilog.Core</Title>
     <Authors>wangbenchi66</Authors>
     <Description>基于serilog进行封装使用</Description>
     <RepositoryUrl>https://gitee.com/wangbenchi66/nuget</RepositoryUrl>
@@ -22,6 +22,9 @@
 			<Pack>True</Pack>
 			<PackagePath></PackagePath>
 		</None>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="UnitTest" />
 	</ItemGroup>
 	<ItemGroup>
 		<!--<PackageReference Include="Serilog.AspNetCore" Version="8.0.1" />-->
