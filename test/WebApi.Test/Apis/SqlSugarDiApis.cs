@@ -21,12 +21,16 @@ public class SqlSugarDiApis : BaseApi
 
     public async Task<ApiResult> GetUserList()
     {
-        var users = await _userReps.GetListAsync(x => true);
-        //var users = await _userRepository.GetSingleAsync(x => true);
+        //var users = await _userReps.GetListAsync(x => true);
+        var users = await _userRepository.GetSingleAsync(x => true);
         return ApiResult.Ok(users);
     }
 }
 
 public class UserRepository : BaseSqlSugarRepository<User>, IScoped
 {
+    public UserRepository(ISqlSugarClient sqlSugarClient) : base(sqlSugarClient)
+    {
+        base.SqlSugarDbContext.QueryFilter.AddTableFilter<User>(x => x.Name == "1");
+    }
 }

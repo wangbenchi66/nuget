@@ -39,6 +39,18 @@ public class PgApis : BaseApi
         }
         return _repository.InsertRange(list);
     }
+
+    public object Get_Test()
+    {
+        var db = SugarDbManger.GetConfigDbRepository<NewTable>("Pg");
+        return db.AsQueryable().ToList();
+    }
+
+    public class NewTable
+    {
+        public long Id { get; set; }
+        public string Name { get; set; }
+    }
 }
 
 //[Tenant("Pg")]
