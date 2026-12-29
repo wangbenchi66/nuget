@@ -18,7 +18,7 @@ namespace UnitTest
         public void TestMethod1()
         {
             var value = _cacheService.Add("key", 123, -1);
-            var value2 = _cacheService.Get<int>("key", () =>
+            var value2 = _cacheService.GetOrAdd<int>("key", () =>
             {
                 return 0;
             }, -1);

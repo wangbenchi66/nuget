@@ -258,13 +258,35 @@ public class EasyRedisCacheService : IEasyCacheService
     /// <returns>缓存或回源结果。</returns>
     public async Task<T> GetOrAddAsync<T>(string key, Func<Task<T>> func, int expiration = -1)
     {
-        var resule = await _redis.GetAsync<T>(key);
-        if (resule == null)
+        var result = await _redis.GetAsync<T>(key);
+        if (result != null)
+            return result;
+
+        // 加分布式锁防止并发击穿：同一时刻只有一个请求回源
+        var lockKey = $"lock:{key}";
+        using var redisLock = _redis.Lock(lockKey, 10);
+        if (redisLock == null)
         {
-            resule = await func();
-            await _redis.SetAsync(key, resule, expiration);
+            // 未拿到锁，说明其他实例正在回源，轮询等待缓存写入（最多等待 500ms）
+            for (var i = 0; i < 10; i++)
+            {
+                await Task.Delay(50);
+                var cached = await _redis.GetAsync<T>(key);
+                if (cached != null)
+                    return cached;
+            }
+            // 超时仍未命中则直接回源（降级，保证可用性）
+            return await func();
         }
-        return resule;
+
+        // 拿到锁后再次检查，避免重复回源
+        result = await _redis.GetAsync<T>(key);
+        if (result != null)
+            return result;
+
+        result = await func();
+        await _redis.SetAsync(key, result, expiration);
+        return result;
     }
 
     /// <summary>

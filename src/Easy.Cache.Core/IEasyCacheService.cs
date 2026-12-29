@@ -129,6 +129,22 @@ namespace Easy.Cache.Core
         Task<bool> HSetAsync(string key, string field, object value, int expiration = -1);
 
         /// <summary>
+        /// 删除 Hash 中的指定字段
+        /// </summary>
+        /// <param name="key">Hash 键</param>
+        /// <param name="field">Hash 字段名</param>
+        /// <returns>是否删除成功</returns>
+        bool HSetRemove(string key, string field);
+
+        /// <summary>
+        /// 异步删除 Hash 中的指定字段
+        /// </summary>
+        /// <param name="key">Hash 键</param>
+        /// <param name="field">Hash 字段名</param>
+        /// <returns>是否删除成功</returns>
+        Task<bool> HSetRemoveAsync(string key, string field);
+
+        /// <summary>
         /// 递增。
         /// 在分布式场景（多 Pod/多实例）下，建议使用 Redis 实现以保证全局原子性。
         /// </summary>

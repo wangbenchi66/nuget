@@ -1,6 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Concurrent;
-using System.Reflection;
+﻿using System.Collections.Concurrent;
 using CSRedis;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -9,6 +7,8 @@ namespace Easy.Cache.Core;
 public class EasyMemoryCacheService : IEasyCacheService
 {
     private readonly IMemoryCache _memoryCache;
+    // 自行维护键集合，避免反射访问 IMemoryCache 私有字段（私有字段在 .NET 版本升级时会静默变更）
+    private readonly ConcurrentDictionary<string, byte> _keys = new();
 
     public EasyMemoryCacheService(IMemoryCache memoryCache)
     {
@@ -27,6 +27,7 @@ public class EasyMemoryCacheService : IEasyCacheService
         ValidateKey(key);
         var options = BuildOptions(expiration);
         _memoryCache.Set(key, value, options);
+        _keys.TryAdd(key, 0);
         return true;
     }
 
@@ -71,7 +72,7 @@ public class EasyMemoryCacheService : IEasyCacheService
     /// <exception cref="ArgumentNullException"></exception>
     public bool BatchHSet(string key, Dictionary<string, object> keyValues)
     {
-        throw new NotImplementedException("请切换到 Redis 缓存以获得更高效的批量操作支持。");
+        throw new NotSupportedException("内存缓存不支持批量 Hash 写入：请切换到 Redis 缓存以获得更高效的批量操作支持。");
     }
 
     /// <summary>
@@ -97,53 +98,20 @@ public class EasyMemoryCacheService : IEasyCacheService
     }
 
     /// <summary>
-    /// 查询key 
+    /// 按模式查询缓存键。支持前缀匹配（如 "user:*"）和精确匹配。
+    /// 注意：已过期但尚未被 IMemoryCache 淘汰的键可能仍出现在结果中。
     /// </summary>
-    /// <param name="pattern"></param>
-    /// <returns></returns>
+    /// <param name="pattern">查询模式，支持末尾 * 通配符（如 "user:*"）</param>
+    /// <returns>匹配的键列表</returns>
     public List<string> SearchKeys(string pattern)
     {
         ValidateKey(pattern);
-        //返回所有缓存键中包含 pattern 的键列表
-        return GetCacheKeys(_memoryCache);
-    }
-
-
-    /// <summary>
-    /// 获取所有缓存键
-    /// </summary>
-    /// <returns></returns>
-    private List<string> GetCacheKeys(IMemoryCache cache)
-    {
-        //Microsoft.Extensions.Caching.Memory版本修改后里边的名称发生了变更
-        var netVersion = Assembly.Load("Microsoft.Extensions.Caching.Memory").GetName().Version.Major;
-        if (netVersion <= 5)
+        if (pattern.EndsWith("*"))
         {
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            var entries = cache.GetType().GetField("_entries", flags).GetValue(cache);
-            var cacheItems = entries as IDictionary;
-            var keys = new List<string>();
-            if (cacheItems == null) return keys;
-            foreach (DictionaryEntry cacheItem in cacheItems)
-            {
-                keys.Add(cacheItem.Key.ToString());
-            }
-            return keys;
+            var prefix = pattern[..^1];
+            return _keys.Keys.Where(k => k.StartsWith(prefix)).ToList();
         }
-        else
-        {
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            var coherentState = cache.GetType().GetField("_coherentState", flags).GetValue(cache);
-            var entries = coherentState.GetType().GetField("_stringEntries", flags).GetValue(coherentState);
-            var cacheItems = entries as IDictionary;
-            var keys = new List<string>();
-            if (cacheItems == null) return keys;
-            foreach (DictionaryEntry cacheItem in cacheItems)
-            {
-                keys.Add(cacheItem.Key.ToString());
-            }
-            return keys;
-        }
+        return _keys.Keys.Where(k => k == pattern).ToList();
     }
 
     /// <summary>
@@ -201,18 +169,18 @@ public class EasyMemoryCacheService : IEasyCacheService
     public async Task<T> GetOrAddAsync<T>(string key, Func<Task<T>> func, int expiration = -1)
     {
         ValidateKey(key);
-        if (_memoryCache.TryGetValue(key, out T cached))
+        if (func is null)
         {
-            return cached;
+            throw new ArgumentNullException(nameof(func), "回源委托不能为空。");
         }
 
-        T value = await func();
-        var options = BuildOptions(expiration);
-        if (options != null)
-            _memoryCache.Set(key, value, options);
-        else
-            _memoryCache.Set(key, value);
-        return value;
+        var options = BuildOptions(expiration) ?? new MemoryCacheEntryOptions();
+        _keys.TryAdd(key, 0);
+        return await _memoryCache.GetOrCreateAsync(key, async entry =>
+        {
+            entry.SetOptions(options);
+            return await func();
+        })!;
     }
 
     /// <summary>
@@ -324,6 +292,7 @@ public class EasyMemoryCacheService : IEasyCacheService
             _memoryCache.Set(key, hash);
         }
 
+        _keys.TryAdd(key, 0);
         return true;
     }
 
@@ -387,6 +356,7 @@ public class EasyMemoryCacheService : IEasyCacheService
         ValidateKey(key);
         var exists = _memoryCache.TryGetValue(key, out _);
         _memoryCache.Remove(key);
+        _keys.TryRemove(key, out _);
         return exists;
     }
 
@@ -400,6 +370,7 @@ public class EasyMemoryCacheService : IEasyCacheService
         ValidateKey(key);
         var exists = _memoryCache.TryGetValue(key, out _);
         _memoryCache.Remove(key);
+        _keys.TryRemove(key, out _);
         return Task.FromResult(exists);
     }
 
@@ -424,6 +395,30 @@ public class EasyMemoryCacheService : IEasyCacheService
     public bool Publish(string channel, string body)
     {
         throw new NotSupportedException("内存缓存不支持发布功能：在多 Pod/多实例部署下无法实现跨实例消息分发，请切换到 Redis 缓存。");
+    }
+
+    /// <summary>
+    /// 删除 Hash 中的指定字段。
+    /// 内存缓存不支持此操作，因为 Hash 键值对是整体存储的，无法原子删除单个字段，请切换到 Redis 缓存。
+    /// </summary>
+    /// <param name="key">Hash 键。</param>
+    /// <param name="field">Hash 字段名。</param>
+    /// <returns>不返回结果，直接抛出异常。</returns>
+    public bool HSetRemove(string key, string field)
+    {
+        throw new NotSupportedException("内存缓存不支持 Hash 字段删除操作：Hash 键值对以整体存储，无法原子删除单个字段，请切换到 Redis 缓存。");
+    }
+
+    /// <summary>
+    /// 异步删除 Hash 中的指定字段。
+    /// 内存缓存不支持此操作，因为 Hash 键值对是整体存储的，无法原子删除单个字段，请切换到 Redis 缓存。
+    /// </summary>
+    /// <param name="key">Hash 键。</param>
+    /// <param name="field">Hash 字段名。</param>
+    /// <returns>不返回结果，直接抛出异常。</returns>
+    public Task<bool> HSetRemoveAsync(string key, string field)
+    {
+        throw new NotSupportedException("内存缓存不支持 Hash 字段删除操作：Hash 键值对以整体存储，无法原子删除单个字段，请切换到 Redis 缓存。");
     }
 
     private static MemoryCacheEntryOptions? BuildOptions(int expiration)
