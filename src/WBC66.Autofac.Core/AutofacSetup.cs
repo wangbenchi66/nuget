@@ -36,55 +36,62 @@ namespace WBC66.Autofac.Core
 
 
         /// <summary>
-        /// 批量注入Service、Repository、Dao结尾的类
+        /// 批量注入 Service、Repository、Dao 结尾的类，按生命周期标记接口注册。
+        /// 无标记接口时默认注册为 Scoped（InstancePerLifetimeScope）。
         /// </summary>
         /// <param name="builder">容器构建器</param>
-        /// <returns></returns>
         private static void AddAutofacModule(this ContainerBuilder builder)
         {
             var assemblies = GetAllAssemblies().ToArray();
 
-            // 注册仓储层，使用 InstancePerLifetimeScope 生命周期
-            builder.RegisterAssemblyTypes(assemblies)
-                .Where(c => c.Name.ToLower().EndsWith("repository") || c.Name.ToLower().EndsWith("dao"))
-                .PublicOnly()
-                .Where(cc => cc.IsClass && cc.GetInterfaces().Any())
-                .InstancePerLifetimeScope()
-                .AsImplementedInterfaces()
-                .PreserveExistingDefaults(); // 保留现有的默认值，避免重复注入
+            static bool IsCandidate(Type t) =>
+                t.IsClass && !t.IsAbstract && t.IsPublic &&
+                (t.Name.EndsWith("Repository", StringComparison.OrdinalIgnoreCase) ||
+                 t.Name.EndsWith("Dao", StringComparison.OrdinalIgnoreCase) ||
+                 t.Name.EndsWith("Service", StringComparison.OrdinalIgnoreCase));
 
-            // 注册服务层，使用单例生命周期
+            // Singleton — 有接口
             builder.RegisterAssemblyTypes(assemblies)
-                .Where(c => c.Name.ToLower().EndsWith("service"))
+                .Where(t => IsCandidate(t) && typeof(ISingleton).IsAssignableFrom(t))
                 .PublicOnly()
-                .Where(cc => cc.IsClass && cc.GetInterfaces().Any())
+                .Where(t => t.GetInterfaces().Any())
                 .SingleInstance()
                 .AsImplementedInterfaces()
-                .PreserveExistingDefaults(); // 保留现有的默认值，避免重复注入
+                .PreserveExistingDefaults();
 
-            // 注册没有接口的仓储层，使用 InstancePerLifetimeScope 生命周期
+            // Transient — 有接口
             builder.RegisterAssemblyTypes(assemblies)
-                .Where(c => c.Name.ToLower().EndsWith("repository") || c.Name.ToLower().EndsWith("dao"))
+                .Where(t => IsCandidate(t) && typeof(ITransient).IsAssignableFrom(t))
                 .PublicOnly()
-                .Where(cc => cc.IsClass && !cc.GetInterfaces().Any())
+                .Where(t => t.GetInterfaces().Any())
+                .InstancePerDependency()
+                .AsImplementedInterfaces()
+                .PreserveExistingDefaults();
+
+            // Scoped / 无标记（默认）— 有接口
+            builder.RegisterAssemblyTypes(assemblies)
+                .Where(t => IsCandidate(t) && !typeof(ISingleton).IsAssignableFrom(t) && !typeof(ITransient).IsAssignableFrom(t))
+                .PublicOnly()
+                .Where(t => t.GetInterfaces().Any())
                 .InstancePerLifetimeScope()
-                .PreserveExistingDefaults(); // 保留现有的默认值，避免重复注入
+                .AsImplementedInterfaces()
+                .PreserveExistingDefaults();
 
-            // 注册没有接口的服务层，使用单例生命周期
-            var registeredTypes = builder.RegisterAssemblyTypes(assemblies)
-                .Where(c => c.Name.ToLower().EndsWith("service"))
+            // Singleton — 无接口
+            builder.RegisterAssemblyTypes(assemblies)
+                .Where(t => IsCandidate(t) && typeof(ISingleton).IsAssignableFrom(t))
                 .PublicOnly()
-                .Where(cc => cc.IsClass && !cc.GetInterfaces().Any())
+                .Where(t => !t.GetInterfaces().Any())
                 .SingleInstance()
-                .PreserveExistingDefaults();// 保留现有的默认值，避免重复注入
-        }
+                .PreserveExistingDefaults();
 
-        private static bool HasLifetimeInterface(Type type)
-        {
-            // 检查类是否实现了 ITransient、IScoped 或 ISingleton 接口
-            return typeof(ITransient).IsAssignableFrom(type) ||
-                   typeof(IScoped).IsAssignableFrom(type) ||
-                   typeof(ISingleton).IsAssignableFrom(type);
+            // Scoped / 无标记（默认）— 无接口
+            builder.RegisterAssemblyTypes(assemblies)
+                .Where(t => IsCandidate(t) && !typeof(ISingleton).IsAssignableFrom(t) && !typeof(ITransient).IsAssignableFrom(t))
+                .PublicOnly()
+                .Where(t => !t.GetInterfaces().Any())
+                .InstancePerLifetimeScope()
+                .PreserveExistingDefaults();
         }
 
         /// <summary>
@@ -182,15 +189,34 @@ namespace WBC66.Autofac.Core
         }
 
         /// <summary>
-        /// 获取所有引用的程序集
+        /// 获取应用自有程序集，排除框架和第三方包程序集，以加快启动速度并避免误匹配第三方类型。
         /// </summary>
         /// <returns></returns>
         private static List<Assembly> GetAllAssemblies()
         {
+            // 跳过已知框架和基础设施程序集前缀
+            static bool IsFrameworkAssembly(string name) =>
+                name.StartsWith("Microsoft.", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("System.", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("Autofac", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("Serilog", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("NLog", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("SqlSugar", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("CSRedis", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("Castle.", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("Newtonsoft.", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("Swashbuckle.", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("StackExchange.", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("Yitter.", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(name, "netstandard", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(name, "mscorlib", StringComparison.OrdinalIgnoreCase);
+
             var assemblies = new List<Assembly>();
             var dependencies = DependencyContext.Default.RuntimeLibraries;
             foreach (var library in dependencies)
             {
+                if (IsFrameworkAssembly(library.Name))
+                    continue;
                 try
                 {
                     var assembly = Assembly.Load(new AssemblyName(library.Name));
