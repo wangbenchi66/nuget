@@ -1,83 +1,105 @@
-using System.Text;
+﻿using System.Text;
 
 namespace Easy.Common.Core;
 
+/// <summary>
+/// 文件相关扩展方法
+/// </summary>
 public static class FileExtensions
 {
+    /// <summary>
+    /// 静态构造函数：注册代码页编码提供程序，只需执行一次
+    /// </summary>
+    static FileExtensions()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+    }
 
     /// <summary>
-    /// 获取文件路径下的文件夹名称
+    /// 获取文件路径所在文件夹的路径
     /// </summary>
     /// <param name="filePath">文件路径</param>
-    /// <returns></returns>
-    public static string GetDirectoryName(string filePath)
+    /// <returns>文件夹路径，没有目录部分时返回空字符串或 null</returns>
+    public static string? GetDirectoryName(string filePath)
     {
         return Path.GetDirectoryName(filePath);
     }
 
     /// <summary>
-    /// 获取文件夹下的文件名称(包含子目录及模糊匹配)
+    /// 获取文件夹下的文件名称（支持子目录及模糊匹配）
     /// </summary>
-    /// <param name="filePath">文件路径</param>
+    /// <param name="filePath">文件夹路径</param>
     /// <param name="searchPattern">文件模糊匹配规则</param>
-    /// <param name="searchOption">遍历所有文件夹</param>
-    /// <returns></returns>
+    /// <param name="searchOption">遍历范围</param>
+    /// <returns>匹配到的文件完整路径数组</returns>
     public static string[] GetFiles(string filePath, string searchPattern = "*.*", SearchOption searchOption = SearchOption.AllDirectories)
     {
         return Directory.GetFiles(filePath, searchPattern, searchOption);
     }
 
     /// <summary>
-    /// 获取文件内容
+    /// 获取文件内容，文件不存在时返回 null
     /// </summary>
     /// <param name="filePath">文件路径</param>
-    /// <returns></returns>
-    public static string? GetFileConnent(string filePath)
+    /// <returns>文件文本内容，文件不存在时返回 null</returns>
+    public static string? GetFileContent(string filePath)
     {
-        //文件是否存在
         if (!File.Exists(filePath))
+        {
             return null;
-        return File.ReadAllText(filePath);
+        }
+        using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var sr = new StreamReader(fs);
+        return sr.ReadToEnd();
     }
 
     /// <summary>
-    /// 获取文件内容(异步)
+    /// 异步获取文件内容，文件不存在时返回 null
     /// </summary>
     /// <param name="filePath">文件路径</param>
-    /// <returns></returns>
-    public static async Task<string?> GetFileConnentAsync(string filePath)
+    /// <returns>文件文本内容，文件不存在时返回 null</returns>
+    public static async Task<string?> GetFileContentAsync(string filePath)
     {
         if (!File.Exists(filePath))
+        {
             return null;
-        return await File.ReadAllTextAsync(filePath);
+        }
+        using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 4096, useAsync: true);
+        using var sr = new StreamReader(fs);
+        return await sr.ReadToEndAsync();
     }
 
     /// <summary>
-    /// 获取文件信息
+    /// 获取文件信息，文件不存在时返回 null
     /// </summary>
     /// <param name="filePath">文件路径</param>
-    /// <returns></returns>
+    /// <returns>文件信息对象，文件不存在时返回 null</returns>
     public static FileInfo? GetFileInfo(string filePath)
     {
         if (!File.Exists(filePath))
+        {
             return null;
+        }
         return new FileInfo(filePath);
     }
 
     /// <summary>
-    /// 文件备份
+    /// 备份文件
     /// </summary>
-    /// <param name="filePath"></param>
-    /// <param name="backupPath"></param>
-    public static bool FileBackup(string filePath, string backupPath = null)
+    /// <param name="filePath">待备份文件路径</param>
+    /// <param name="backupPath">备份目标路径，为空时在源文件同目录生成带时间戳的备份文件名</param>
+    /// <returns>备份成功返回 true，源文件不存在返回 false</returns>
+    public static bool FileBackup(string filePath, string? backupPath = null)
     {
         if (!File.Exists(filePath))
-            return false;
-        if (backupPath.IsNull())
         {
-            string fileName = Path.GetFileNameWithoutExtension(filePath);
-            string fileExtension = Path.GetExtension(filePath);
-            string directoryName = GetDirectoryName(filePath);
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(backupPath))
+        {
+            var fileName = Path.GetFileNameWithoutExtension(filePath);
+            var fileExtension = Path.GetExtension(filePath);
+            var directoryName = GetDirectoryName(filePath) ?? string.Empty;
             backupPath = Path.Combine(directoryName, $"{fileName}_{DateTime.Now:yyyyMMddHHmmssfff}{fileExtension}");
         }
         File.Copy(filePath, backupPath);
@@ -85,54 +107,36 @@ public static class FileExtensions
     }
 
     /// <summary>
-    /// 根据路径获取文件内容
+    /// 创建文件并写入内容，文件已存在时不覆盖
     /// </summary>
     /// <param name="filePath">文件路径</param>
-    /// <returns></returns>
-    public static string GetFile(string filePath)
-    {
-        string json = string.Empty;
-        using (FileStream fs = new FileStream(filePath, FileMode.OpenOrCreate, System.IO.FileAccess.ReadWrite, FileShare.ReadWrite))
-        {
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-            using (StreamReader sr = new StreamReader(fs))
-            {
-                json = sr.ReadToEnd().ToString();
-            }
-        }
-        return json;
-    }
-
-    /// <summary>
-    /// 创建文件
-    /// </summary>
-    /// <param name="filePath"></param>
-    /// <param name="content"></param>
+    /// <param name="content">文件内容</param>
     public static void CreateFile(string filePath, string content)
     {
-        if (!File.Exists(filePath))
+        if (File.Exists(filePath))
         {
-            CreateDirectory(filePath);
-            using (FileStream fs = File.Create(filePath))
-            {
-                byte[] bytes = Encoding.UTF8.GetBytes(content);
-                fs.Write(bytes, 0, bytes.Length);
-            }
+            return;
         }
+        CreateDirectory(filePath);
+        File.WriteAllText(filePath, content, Encoding.UTF8);
     }
 
     /// <summary>
-    /// 创建文件夹,如果存在则不创建(可选 默认创建)
+    /// 创建文件夹，已存在时按参数决定是否创建
     /// </summary>
-    /// <param name="path">如果是文件路径则会自动获取到文件夹</param>
-    /// <param name="isCreate"></param>
+    /// <param name="path">文件夹路径或文件路径（传入文件路径时自动取其所在文件夹）</param>
+    /// <param name="isCreate">是否创建文件夹，默认 true</param>
     public static void CreateDirectory(string path, bool isCreate = true)
     {
-        //判断是文件路径还是文件夹路径，如果是文件路径则获取文件夹路径
-        string directoryPath = Path.GetExtension(path).IsNull() ? path : GetDirectoryName(path);
-        if (directoryPath.IsNull())
-            throw new Exception("文件路径错误");
+        // 判断是文件路径还是文件夹路径，如果是文件路径则获取文件夹路径
+        var directoryPath = Path.GetExtension(path).IsNull() ? path : GetDirectoryName(path);
+        if (string.IsNullOrWhiteSpace(directoryPath))
+        {
+            throw new ArgumentException("文件路径错误。", nameof(path));
+        }
         if (!Directory.Exists(directoryPath) && isCreate)
+        {
             Directory.CreateDirectory(directoryPath);
+        }
     }
 }
