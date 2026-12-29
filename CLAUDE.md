@@ -1,4 +1,4 @@
-# CLAUDE.md
+﻿# CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -51,7 +51,7 @@ dotnet nuget push *.nupkg --api-key [KEY] --source https://api.nuget.org/v3/inde
 | `Easy.EF.Core` | Entity Framework Core 仓储模式封装 |
 | `Easy.DynamicApi` | 动态 API 路由生成（基于 Panda.DynamicWebApi） |
 | `Easy.Bogus.Core` | 中文虚拟数据生成（基于 Bogus） |
-| `WBC66.Serilog.Core` | Serilog 日志封装，支持 File/Console/Elasticsearch |
+| `Easy.Serilog.Core` | Serilog 日志封装，支持委托/JSON 配置、按级别分文件与控制台输出 |
 | `WBC66.Nlog.Core` | NLog 日志封装，支持 ElasticSearch 输出 |
 | `WBC66.Autofac.Core` | Autofac 容器集成，支持自动扫描注入和 AOP |
 | `WBC66.WeiXin.Core` | 微信 API 集成（SKIT.FlurlHttpClient） |
@@ -104,15 +104,34 @@ public class MyService(IEasyCacheServiceFactory factory)
 - 通过实现接口控制生命周期：`ITransient`、`ISingleton`、`IScoped`
 - 不符合命名规则的类需手动标记上述接口
 
-### WBC66.Serilog.Core 配置方式
+### Easy.Serilog.Core 配置方式
 
 ```csharp
-// 方式1：代码配置
+// 一行默认配置
+builder.Host.AddSerilogHost();
+
+// 委托配置选项（支持 ClearDefaults 清空重设、Append* 在默认值上叠加）
+builder.Host.AddSerilogHost(options =>
+{
+    options.FilePath = "logs";
+    options.ConsoleMinimumLevel = LogEventLevel.Information;
+    options.AppendIgnoredSources("System.Net.Http");
+});
+
+// 旧版可选参数配置（保留）
 builder.Host.AddSerilogHost(filePath, ignoredSources, outputTemplate);
 
-// 方式2：JSON 配置（推荐）
+// JSON 配置
 builder.Host.AddSerilogHostJson(configuration);
+
+// 请求日志中间件
+app.UseSerilogSetup();
+
+// 独立日志记录器（需先通过代码配置或自定义配置类初始化）
+var logger = EasyLogger.Create("audit");
 ```
+
+完整说明见 `src/Easy.Serilog.Core/README.md`。
 
 ## 多数据库配置
 
@@ -129,7 +148,7 @@ SqlSugar 通过 appsettings.json 的 `DBS` 节点配置，`DBType` 值：0=MySQL
 ## 关键依赖包版本
 
 - SqlSugarCore: 5.1.4.x
-- Serilog.AspNetCore: 8.0.1
+- Serilog.AspNetCore: 6.1.0 / 7.0.0 / 8.0.3 / 9.0.0 / 10.0.0（按 net6~net10 目标框架）
 - Autofac: 8.x
 - CSRedisCore: 3.8.804
 - Castle.Core（AOP）: 5.1.1
@@ -141,3 +160,17 @@ SqlSugar 通过 appsettings.json 的 `DBS` 节点配置，`DBType` 值：0=MySQL
 ```xml
 <packageSource allowInsecureConnections="true" disableTLSCertificateValidation="true" key="baget" />
 ```
+
+## Agent skills
+
+### 问题追踪器
+
+问题以 Markdown 文件形式存储在 `.scratch/` 目录下。详见 `docs/agents/issue-tracker.md`。
+
+### Triage 标签
+
+使用五个默认的标准标签（needs-triage、needs-info、ready-for-agent、ready-for-human、wontfix）。详见 `docs/agents/triage-labels.md`。
+
+### 领域文档
+
+单上下文布局：项目根目录的 `CONTEXT.md` + `docs/adr/`。详见 `docs/agents/domain.md`。
