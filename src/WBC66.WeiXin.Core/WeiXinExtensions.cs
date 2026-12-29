@@ -1,4 +1,4 @@
-using WBC66.WeiXin.Core.Models;
+/*using WBC66.WeiXin.Core.Models;
 
 namespace WBC66.WeiXin.Core
 {
@@ -30,12 +30,12 @@ namespace WBC66.WeiXin.Core
 
         #region 微信网页开发
         //获取微信授权地址 
-        /*
+        *//*
         scope为snsapi_base：
 https://open.weixin.qq.com/connect/oauth2/authorize?appid=xxx&redirect_uri=https%3A%2F%2Fchong.qq.com%2Fphp%2Findex.php%3Fd%3D%26c%3DwxAdapter%26m%3DmobileDeal%26showwxpaytitle%3D1%26vb2ctag%3D4_2030_5_1194_60&response_type=code&scope=snsapi_base&state=123#wechat_redirect
 scope为snsapi_userinfo：
 https://open.weixin.qq.com/connect/oauth2/authorize?appid=xxx&redirect_uri=http%3A%2F%2Fdevelopers.weixin.qq.com&response_type=code&scope=snsapi_userinfo&state=STATE#wechat_redirect
-        */
+        *//*
 
         public string GetAuthorizeUrl(string redirect_uri, string state = "STATE", string scope = "snsapi_base")
         {
@@ -142,7 +142,7 @@ https://open.weixin.qq.com/connect/oauth2/authorize?appid=xxx&redirect_uri=http%
         //解析文本消息
         public dynamic GetTextMessage(string xml)
         {
-            /*
+            *//*
             <xml>
   <ToUserName><![CDATA[toUser]]></ToUserName>
   <FromUserName><![CDATA[fromUser]]></FromUserName>
@@ -153,7 +153,7 @@ https://open.weixin.qq.com/connect/oauth2/authorize?appid=xxx&redirect_uri=http%
   <MsgDataId>xxxx</MsgDataId>
   <Idx>xxxx</Idx>
 </xml>
-            */
+            *//*
             //将xml转换为对象
             var res = JsonComm.ToObject<dynamic>(xml);
             return res;
@@ -163,4 +163,4 @@ https://open.weixin.qq.com/connect/oauth2/authorize?appid=xxx&redirect_uri=http%
 
         #endregion
     }
-}
+}*/

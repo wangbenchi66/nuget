@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+/*using Microsoft.Extensions.DependencyInjection;
 using WBC66.WeiXin.Core;
 
 namespace UnitTest
@@ -88,4 +88,4 @@ namespace UnitTest
             Assert.IsNotNull(result);
         }
     }
-}
+}*/

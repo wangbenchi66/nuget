@@ -3,6 +3,7 @@ using Core.Infrastructure.Setups;
 using Easy.Cache.Core;
 using Easy.DynamicApi;
 using Easy.EF.Core;
+using Easy.Serilog.Core;
 using Easy.SqlSugar.Core;
 using Easy.SqlSugar.Core.Common;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +12,6 @@ using Serilog;
 using SqlSugar;
 using WBC66.Autofac.Core;
 using WBC66.Core;
-using WBC66.Serilog.Core;
 using WebApi.Test.EF;
 using WebApi.Test.Filter;
 using WebApi.Test.Service;
@@ -42,8 +42,8 @@ builder.Services.AddSwaggerSetup("nuget测试");
 //Serilog
 //builder.Host.AddSerilogHost(configuration);
 //builder.Host.AddSerilogHostJson(configuration);
-SerilogHostSetup.AddDefaultIgnoredSources("");
-builder.Host.AddSerilogHost(SerilogHostSetup.GetHomeLoggerProjectNamePath(), Serilog.Events.LogEventLevel.Information);
+SerilogDefaults.AddDefaultIgnoredSources("");
+builder.Host.AddSerilogHost(SerilogDefaults.DefaultFilePath, consoleMinimumLevel: Serilog.Events.LogEventLevel.Information);
 
 //NLong
 //builder.AddNLogSteup(configuration);
@@ -183,15 +183,15 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 });
 //动态api
 builder.Services.AddDynamicApi();
-/*builder.Services.AddReZeroServices(api =>
-{
-    //有重载可换json文件
-    var apiObj = new SuperAPIOptions();
-    apiObj!.DependencyInjectionOptions = new DependencyInjectionOptions(Assembly.GetExecutingAssembly());
-    //启用超级API
-    api.EnableSuperApi(apiObj);//默认载体为sqlite ，有重载可以配置数据库
-});
-*/
+//builder.Services.AddReZeroServices(api =>
+//{
+//    //有重载可换json文件
+//    var apiObj = new SuperAPIOptions();
+//    apiObj!.DependencyInjectionOptions = new DependencyInjectionOptions(Assembly.GetExecutingAssembly());
+//    //启用超级API
+//    api.EnableSuperApi(apiObj);//默认载体为sqlite ，有重载可以配置数据库
+//});
+
 
 //cap
 /*builder.Services.AddCap(x =>

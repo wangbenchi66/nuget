@@ -73,7 +73,7 @@ public static class SwaggerSetup
             s.SchemaFilter<ApiResultSchemaFilter>();
             //添加Swagger过滤器
             s.OperationFilter<SecurityRequirementsOperationFilter>();//添加安全要求过滤器
-            s.OperationFilter<BearerAuthOperationFilter>();//添加Bearer Token鉴权过滤器
+            //s.OperationFilter<BearerAuthOperationFilter>();//添加Bearer Token鉴权过滤器
             s.OperationFilter<AllowAnonymousOperationFilter>();//添加匿名访问过滤器
             s.OperationFilter<ApiResultPlusSwaggerResponseFilter>();//解析ApiResultPlus<TSuccess,TError>
             s.OperationFilter<InheritedObsoleteFilter>();//添加继承Obsolete特性过滤器

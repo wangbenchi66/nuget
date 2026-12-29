@@ -22,7 +22,7 @@
     <ProjectReference Include="..\..\src\Easy.EF.Core\Easy.EF.Core.csproj" />
     <ProjectReference Include="..\..\src\WBC66.Core\WBC66.Core.csproj" />
     <ProjectReference Include="..\..\src\Easy.SqlSugar.Core\Easy.SqlSugar.Core.csproj" />
-    <ProjectReference Include="..\..\src\WBC66.WeiXin.Core\WBC66.WeiXin.Core.csproj" />
+    <ProjectReference Include="..\..\src\Easy.Serilog.Core\Easy.Serilog.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
