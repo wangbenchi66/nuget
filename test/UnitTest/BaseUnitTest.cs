@@ -19,7 +19,6 @@ namespace UnitTest
             builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
             var configuration = builder.Configuration;
             //Serilog
-            //builder.Host.AddSerilogHostJson(configuration);
 
             //NLog
             //builder.AddNLogSteup();
@@ -31,8 +30,17 @@ namespace UnitTest
                 //options.AddMemoryCacheResultAop();
             });
             //SqlSugar
-            //var list = configuration.GetSection("DBS").Get<List<ConnectionConfig>>();
-            //builder.Services.AddSqlSugarIocSetup(list);
+            var list = configuration.GetSection("DBS").Get<List<ConnectionConfig>>();
+            var sqlSugarScope = new SqlSugarScope(list, db =>
+            {
+                foreach (var item in list)
+                {
+                    var conn = db.GetConnection(item.ConfigId);
+                    //sql执行前 列事件处理
+                    conn.Aop.DataExecuting = (oldValue, entityInfo) => UniversalExtensions.HandleTimeField(oldValue, entityInfo);
+                }
+            });
+            builder.Services.AddSqlSugarScopedSetup(sqlSugarScope);
 
 
             EFOptions efOptions = new EFOptions()
@@ -61,6 +69,7 @@ namespace UnitTest
 
             var app = builder.Build();
             //app.UseSerilogSetup();
+            app.Services.UseSqlSugarSetup();
             ServiceProvider = app.Services;
         }
 
@@ -74,4 +83,4 @@ namespace UnitTest
 
         protected static readonly IServiceProvider ServiceProvider;
     }
-}
+}
