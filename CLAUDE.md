@@ -51,7 +51,7 @@ dotnet nuget push *.nupkg --api-key [KEY] --source https://api.nuget.org/v3/inde
 | `Easy.EF.Core` | Entity Framework Core 仓储模式封装 |
 | `Easy.DynamicApi` | 动态 API 路由生成（基于 Panda.DynamicWebApi） |
 | `Easy.Bogus.Core` | 中文虚拟数据生成（基于 Bogus） |
-| `Easy.Serilog.Core` | Serilog 日志封装，支持委托/JSON 配置、按级别分文件与控制台输出 |
+| `Easy.Serilog.Core` | Serilog 日志封装，支持委托配置（可结合配置文件绑定）、按级别分文件与控制台输出 |
 | `WBC66.Nlog.Core` | NLog 日志封装，支持 ElasticSearch 输出 |
 | `WBC66.Autofac.Core` | Autofac 容器集成，支持自动扫描注入和 AOP |
 | `WBC66.WeiXin.Core` | 微信 API 集成（SKIT.FlurlHttpClient） |
@@ -118,16 +118,19 @@ builder.Host.AddSerilogHost(options =>
     options.AppendIgnoredSources("System.Net.Http");
 });
 
+// 委托配置 + 配置文件绑定（从 appsettings.json 的 SerilogSetup 节读取选项）
+builder.Host.AddSerilogHost(options =>
+{
+    builder.Configuration.GetSection("SerilogSetup").Bind(options);
+});
+
 // 旧版可选参数配置（保留）
 builder.Host.AddSerilogHost(filePath, ignoredSources, outputTemplate);
-
-// JSON 配置
-builder.Host.AddSerilogHostJson(configuration);
 
 // 请求日志中间件
 app.UseSerilogSetup();
 
-// 独立日志记录器（需先通过代码配置或自定义配置类初始化）
+// 独立日志记录器（需先通过代码配置或委托配置初始化）
 var logger = EasyLogger.Create("audit");
 ```
 

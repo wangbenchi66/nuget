@@ -1,11 +1,11 @@
 ﻿# Easy.Serilog.Core 使用说明
 
-基于 Serilog 的日志封装，支持一行默认配置、委托配置、JSON 配置、按级别分文件写入、控制台输出，以及按前缀创建独立日志记录器 `EasyLogger`。
+基于 Serilog 的日志封装，支持一行默认配置、委托配置（可结合配置文件绑定）、按级别分文件写入、控制台输出，以及按前缀创建独立日志记录器 `EasyLogger`。
 
 ## 安装
 
 ```xml
-<PackageReference Include="Easy.Serilog.Core" Version="2026.9.2" />
+<PackageReference Include="Easy.Serilog.Core" Version="2026.12.31.1" />
 ```
 
 ## 快速开始（一行配置）
@@ -125,7 +125,84 @@ builder.Host.AddSerilogHost(options =>
 });
 ```
 
-### 4. Serilog 原生委托
+### 4. 委托配置 + 配置文件（配置文件驱动）
+
+选项值放在 `appsettings.json`，同时在代码里用委托处理**配置文件中无法表达的内容**（如 `ConfigureLogger`、`AppendIgnoredSources` 等方法调用）。
+
+配置文件（节名称可自定义，这里用 `SerilogSetup`，属性名与 `SerilogSetupOptions` 保持一致；`appsettings.json` 支持 `//` 注释）：
+
+```json
+{
+  "SerilogSetup": {
+    // 日志目录；不配置或配置为 null / 空字符串时使用默认路径 SerilogDefaults.DefaultFilePath（/home/logger/{小写项目名}）
+    "FilePath": "logs",
+    // 全局最小日志级别：Verbose / Debug / Information / Warning / Error / Fatal，不配置默认 Information
+    "MinimumLevel": "Information",
+    // 控制台最小日志级别；不配置或写 null 表示不输出到控制台
+    "ConsoleMinimumLevel": "Information",
+    // 输出模板；不配置使用内置默认模板
+    "OutputTemplate": "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level}] {Message}{NewLine}{Exception}",
+    // 是否启用按级别分文件写入，默认 true
+    "EnableFileLogging": true,
+    // 是否启用 Enrich.FromLogContext()，默认 true
+    "EnableLogContextEnrich": true,
+    // 日志文件滚动间隔：Infinite / Year / Month / Day / Hour / Minute，默认 Day
+    "RollingInterval": "Day",
+    // 保留的日志文件数量，不配置默认 10
+    "RetainedFileCountLimit": 30,
+    // 单个日志文件大小上限（字节），这里是 50MB；不配置默认 10MB
+    "FileSizeLimitBytes": 52428800,
+    // 忽略的日志源命名空间，统一降为 Warning；配置后会替换内置默认列表
+    "IgnoredSources": [ "Microsoft", "System" ],
+    // 按命名空间覆盖日志级别，优先级高于 IgnoredSources
+    "LevelOverrides": {
+      "Microsoft.AspNetCore": "Warning",
+      "System.Net.Http": "Error"
+    },
+    // 是否过滤健康检查请求日志（仅作用于文件输出），默认 false
+    "FilterHealthCheck": true,
+    // 健康检查路径前缀；不配置默认 /health、/healthz
+    "HealthCheckPrefixes": [ "/health", "/healthz", "/ready" ]
+  }
+}
+```
+
+最精简的配置（只覆盖需要的项，其余全部使用默认值）：
+
+```json
+{
+  "SerilogSetup": {
+    // 不配置 FilePath 时使用默认路径 /home/logger/{小写项目名}
+    "ConsoleMinimumLevel": "Information" // 开启控制台输出；不写或写 null 则不输出控制台
+  }
+}
+```
+
+代码中使用 `Bind` 绑定到现有选项对象，再通过委托补充配置文件无法表达的设置：
+
+```csharp
+builder.Host.AddSerilogHost(options =>
+{
+    // 将配置文件中的节点绑定到选项，未配置的属性保持默认值
+    builder.Configuration.GetSection("SerilogSetup").Bind(options);
+
+    // 在配置文件配置的基础上，用委托补充方法调用或回调
+    options.AppendIgnoredSources("System.Net.Http", "System.Net.Sockets");
+    options.AddLevelOverride("Microsoft.EntityFrameworkCore", LogEventLevel.Warning);
+    options.ConfigureLogger = lc => lc.Enrich.WithProperty("Service", "demo");
+});
+```
+
+说明：
+
+- 不配置的属性保持 `SerilogSetupOptions` 的默认值；`FilePath` 不配置（或为 `null`/空字符串）时使用 `SerilogDefaults.DefaultFilePath`，`ConsoleMinimumLevel` 不配置（或为 `null`）时不输出控制台
+- JSON 中枚举类型（`MinimumLevel`、`ConsoleMinimumLevel`、`RollingInterval` 以及 `LevelOverrides` 的值）直接写级别/间隔名称字符串即可
+- `IgnoredSources` 在 JSON 中配置是**替换**默认忽略源；想保留默认列表并追加，请改用代码中的 `options.AppendIgnoredSources(...)`
+- `ConfigureLogger`、`ClearDefaults()`、`AddLevelOverride`、`AppendLevelOverrides`、`AppendHealthCheckPrefixes` 等方法无法写入 JSON，需在委托中调用
+- `Bind` 是 `Microsoft.Extensions.Configuration.Binder` 的扩展方法，ASP.NET Core 项目默认已包含；控制台/非 Web 项目使用时需引用该包
+- 这种委托绑定方式会生成 `EasyLogger` 所需的配置快照，因此也能正常使用 `EasyLogger`
+
+### 5. Serilog 原生委托
 
 完全自定义 `LoggerConfiguration`，不走内置默认配置。注意：该方式不会初始化 `EasyLogger` 所需的配置快照，需要使用 `EasyLogger` 时请用选项委托方式。
 
@@ -138,70 +215,20 @@ builder.Host.AddSerilogHost((ctx, lc) =>
 });
 ```
 
-### 5. 旧版可选参数方式（保留）
+### 6. 旧版可选参数方式（保留）
 
 ```csharp
 // 参数依次为：日志目录、全局级别、控制台级别、忽略源、输出模板
 builder.Host.AddSerilogHost(filePath, minimumLevel, consoleMinimumLevel, ignoredSources, outputTemplate);
 ```
 
-### 6. 追加默认忽略源
+### 7. 追加默认忽略源
 
 `SerilogDefaults.AddDefaultIgnoredSources` 用于在不修改库代码的情况下追加默认忽略源，需在 `AddSerilogHost` 之前调用：
 
 ```csharp
 SerilogDefaults.AddDefaultIgnoredSources("System.Net.Http", "System.Net.Sockets");
 ```
-
-## 方式二：官方 JSON 配置
-
-完全使用 Serilog 官方 `appsettings.json` 配置格式（`Serilog.Settings.Configuration`）：
-
-```csharp
-builder.Host.AddSerilogHostJson(configuration);
-```
-
-该方式由 Serilog 自己读取配置，不具备 `EasyLogger` 所需的配置快照，如需使用 `EasyLogger` 请选择代码配置或自定义配置类方式。
-
-## 方式三：自定义配置类
-
-从 `appsettings.json` 的 `"Serilog"` 节绑定到 `SerilogOptions`：
-
-```json
-{
-  "Serilog": {
-    "MinimumLevel": "Information",
-    "Override": {
-      "Microsoft": "Warning",
-      "System": "Warning"
-    },
-    "File": {
-      "Path": "logs",
-      "RollingInterval": "Day",
-      "RetainedFileCountLimit": 10,
-      "FileSizeLimitBytes": 10485760
-    },
-    "Console": {
-      "Enabled": true,
-      "MinLevel": "Information",
-      "Template": "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level}] {Message}{NewLine}{Exception}"
-    }
-  }
-}
-```
-
-```csharp
-builder.Host.AddSerilogHost(configuration);
-
-app.UseSerilogSetup();
-```
-
-说明：
-
-- `File.Path` 是相对应用根目录（`AppDomain.CurrentDomain.BaseDirectory`）的目录路径，文件按级别生成 `{级别名}.log`
-- 启用 `File` 时默认过滤健康检查请求日志
-- 级别名称解析失败时会回退为 `Information`，`Override` 中的非法级别会被跳过
-- 该方式会生成 `EasyLogger` 所需的配置快照
 
 ## 请求日志中间件
 
@@ -215,7 +242,7 @@ app.UseSerilogSetup("HTTP {RequestMethod} {RequestPath} 状态码 {StatusCode} �
 
 ## 独立日志记录器（EasyLogger）
 
-在通过代码配置或自定义配置类初始化后，可以用 `EasyLogger` 按文件名前缀创建独立的日志记录器，复用当前的文件目录、模板、级别、控制台级别、滚动参数、忽略源等配置。相同前缀会缓存复用，重新初始化配置时自动清空缓存。
+在通过代码配置或「委托 + 配置文件」方式初始化后，可以用 `EasyLogger` 按文件名前缀创建独立的日志记录器，复用当前的文件目录、模板、级别、控制台级别、滚动参数、忽略源等配置。相同前缀会缓存复用，重新初始化配置时自动清空缓存。
 
 ### Serilog.ILogger 方式
 
@@ -237,7 +264,7 @@ _fileLogger.LogInformation("业务日志");
 _fileLogger.LogError("业务错误日志");
 ```
 
-> **注意**：必须先调用代码配置或自定义配置类方式的 `AddSerilogHost` 完成初始化，否则 `EasyLogger.Create` 会抛出 `InvalidOperationException`。`ClearDefaults()` 后如果既未启用文件日志也未启用控制台输出，`EasyLogger` 创建的记录器将没有输出目标，请至少开启其中一个。
+> **注意**：必须先调用代码配置或「委托 + 配置文件」方式的 `AddSerilogHost` 完成初始化，否则 `EasyLogger.Create` 会抛出 `InvalidOperationException`。`ClearDefaults()` 后如果既未启用文件日志也未启用控制台输出，`EasyLogger` 创建的记录器将没有输出目标，请至少开启其中一个。
 
 ## 注意事项
 

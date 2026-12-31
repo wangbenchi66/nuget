@@ -40,10 +40,12 @@ AppService.Init(configuration);
 builder.Services.AddSwaggerSetup("nuget测试");
 
 //Serilog
-//builder.Host.AddSerilogHost(configuration);
-//builder.Host.AddSerilogHostJson(configuration);
 SerilogDefaults.AddDefaultIgnoredSources("");
-builder.Host.AddSerilogHost(SerilogDefaults.DefaultFilePath, consoleMinimumLevel: Serilog.Events.LogEventLevel.Information);
+builder.Host.AddSerilogHost(options =>
+{
+    // 从配置文件 SerilogSetup 节绑定选项，未配置的属性保持默认值
+    builder.Configuration.GetSection("SerilogSetup").Bind(options);
+});
 
 //NLong
 //builder.AddNLogSteup(configuration);
@@ -261,4 +263,4 @@ app.UseMiddleware<ReqResLogMiddleware>();//添加日志中间件
 //app.UseMiddleware<CurrentLimitingMiddleware>(1, 1);//添加限流中间件 1个线程 1个并发
 //app.UseMiddleware<IdempotenceMiddleware>();//添加幂等性中间件
 
-app.Run();
+app.Run();

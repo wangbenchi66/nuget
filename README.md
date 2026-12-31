@@ -86,36 +86,6 @@ builder.Host.AddSerilogHost(filePath, minimumLevel, consoleMinimumLevel, ignored
 // 需在 AddSerilogHost 之前调用
 SerilogDefaults.AddDefaultIgnoredSources("System.Net.Http");
 ```
-#### 方式二（官方Json配置方式）
-``` csharp
-builder.Host.AddSerilogHostJson(configuration);
-```
-#### 方式三（自定义Json配置方式）
-``` json
-  "Serilog": {
-    "MinimumLevel": "Information",
-    "Override": {
-      "Microsoft": "Warning",
-      "System": "Warning"
-    },
-    "File": {
-      "Path": "logs",
-      "RollingInterval": "Day",
-      "RetainedFileCountLimit": 10,
-      "FileSizeLimitBytes": 10485760
-    },
-    "Console": {
-      "Enabled": true,
-      "MinLevel": "Information",
-      "Template": "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level}] {Message}{NewLine}{Exception}"
-    }
-  }
-```
-``` csharp
-builder.Host.AddSerilogHost(configuration);
-app.UseSerilogSetup();
-```
-说明：`File.Path` 为相对应用根目录的目录路径，按级别生成 `{级别名}.log`；启用 `File` 时默认过滤健康检查请求日志；该方式会生成 `EasyLogger` 所需快照。
 
 ### 1.3 请求日志中间件
 ``` csharp
@@ -132,7 +102,7 @@ private readonly Serilog.ILogger _fileLogger = EasyLogger.Create("audit");
 // ILogger<T> 方式，生成 business-Information.log 等
 private readonly ILogger<MyService> _fileLogger = EasyLogger.Create<MyService>("business");
 ```
-必须先通过代码配置或自定义配置类方式完成初始化，否则 `EasyLogger.Create` 会抛出 `InvalidOperationException`。`ClearDefaults()` 后请至少开启文件日志或控制台输出。`ConfigureLogger` 回调只作用于主日志，不会传递给 `EasyLogger`。
+必须先通过代码配置或委托配置方式完成初始化，否则 `EasyLogger.Create` 会抛出 `InvalidOperationException`。`ClearDefaults()` 后请至少开启文件日志或控制台输出。`ConfigureLogger` 回调只作用于主日志，不会传递给 `EasyLogger`。
 
 完整说明见 `src/Easy.Serilog.Core/README.md`。
 ## 2. NLog配置(两种配置模式，一种nlog.config配置文件，一种json配置) 感觉还是serilog更好用
