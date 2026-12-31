@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C /e/Code/个人项目/nuget log --oneline)",
+      "WebFetch(domain:github.com)",
+      "Bash(dotnet build *)",
+      "Bash(mkdir -p \"e:/Code/个人项目/nuget/.claude/agents\")"
+    ],
+    "additionalDirectories": [
+      "e:\\Code\\个人项目\\nuget\\.claude"
+    ]
+  }
+}
